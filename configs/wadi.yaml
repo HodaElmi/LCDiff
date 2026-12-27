@@ -1,0 +1,50 @@
+# LCDiff on WaDI.A2_19.
+# Shared by all datasets and fixed in advance: the training schedule of the latent bottleneck
+# (kl_start_epoch = 60 % of the epochs, free_bits, eta), the scoring step (t_ratio), the decoder and the protocol.
+# Per dataset: window, network size, learning rate, task-loss weights and strides.
+dataset: wadi
+data_dir: data/wadi
+window: 96
+val_ratio: 0.1
+diffusion:
+  T: 200
+  schedule: cosine
+  beta_start: 1.0e-06
+  beta_end: 0.05
+model:
+  base_channels: 64
+  depth: 3
+  heads: 4
+  time_dim: 64
+  use_cross_attention: true
+  latent_dim: 64
+  vae_d_model: 128
+  vae_lstm_layers: 2
+  lstm_hidden: 128
+train:
+  epochs: 35
+  batch_size: 256
+  stride: 16
+  lr: 8.984032754510193e-05
+  lr_ratio: 0.2135674615910178
+  grad_clip: 1.0
+  ema_decay: 0.995
+  beta_eps: 0.5805361242939094
+  beta_rec: 2.736681291284137
+  kl_start_epoch: 21
+  free_bits: 1.5
+  eta: 0.1
+  beta_kl_max: 0.6126095208020991
+decoder:
+  epochs: 20
+  lr: 0.001
+  batch_size: 256
+score:
+  stride: 80
+  val_stride: 80
+  t_ratio: 0.5
+protocol:
+  split_frac: 0.4
+  eval_part: after
+  min_tune_attacks: 5
+  threshold_percentile: 99

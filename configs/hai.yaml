@@ -1,0 +1,50 @@
+# LCDiff on HAI 21.03.
+# Shared by all datasets and fixed in advance: the training schedule of the latent bottleneck
+# (kl_start_epoch = 60 % of the epochs, free_bits, eta), the scoring step (t_ratio), the decoder and the protocol.
+# Per dataset: window, network size, learning rate, task-loss weights and strides.
+dataset: hai
+data_dir: data/hai
+window: 96
+val_ratio: 0.1
+diffusion:
+  T: 200
+  schedule: cosine
+  beta_start: 1.0e-06
+  beta_end: 0.05
+model:
+  base_channels: 96
+  depth: 3
+  heads: 4
+  time_dim: 64
+  use_cross_attention: true
+  latent_dim: 128
+  vae_d_model: 192
+  vae_lstm_layers: 2
+  lstm_hidden: 96
+train:
+  epochs: 30
+  batch_size: 256
+  stride: 96
+  lr: 0.00042169740291131343
+  lr_ratio: 0.21337032072289863
+  grad_clip: 1.0
+  ema_decay: 0.995
+  beta_eps: 0.31745046132053795
+  beta_rec: 0.4902791137719065
+  kl_start_epoch: 18
+  free_bits: 1.5
+  eta: 0.1
+  beta_kl_max: 0.15716676530111776
+decoder:
+  epochs: 20
+  lr: 0.001
+  batch_size: 256
+score:
+  stride: 10
+  val_stride: 50
+  t_ratio: 0.5
+protocol:
+  split_frac: 0.4
+  eval_part: after
+  min_tune_attacks: 5
+  threshold_percentile: 99
