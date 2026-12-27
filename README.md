@@ -2,12 +2,18 @@
 
 Official PyTorch implementation of **LCDiff**, an unsupervised anomaly detector for multivariate industrial time
 series. LCDiff is a 1-D U-Net denoising diffusion model whose decoder is conditioned on a latent code of the clean
-input window, learned by an attention-based variational bottleneck. Every window is scored from **one denoising pass
-at a fixed diffusion step**, without iterative sampling.
+input window, learned by an attention-based variational bottleneck. Every window is scored from one denoising pass
+at a fixed diffusion step, without iterative sampling.
 
-## Method
+## Model Diagram
 
-**Network.** The U-Net encoder is applied twice with shared weights:
+<p align="center">
+  <img src="assets/lcdiff_architecture.png" width="100%" alt="LCDiff architecture">
+</p>
+<p align="center"><em>The LCDiff architecture.</em></p>
+
+
+<!-- **Network.** The U-Net encoder is applied twice with shared weights:
 
 - the **clean path** encodes the clean window `x0` (diffusion step 0). Its bottleneck features go through an
   attention-based variational bottleneck (BiLSTM and multi-head self-attention) that outputs a Gaussian posterior
@@ -38,7 +44,7 @@ the windows that cover each step.
 **evaluation part**. Tuning labels are used for two choices only: `k` and the fusion weights. With fewer than five
 tuning attacks nothing is tuned (`k` = all channels, score `P` only). The **threshold uses no labels**: it is the
 99th percentile of the score on normal validation data. Every reported number comes from the evaluation part; the
-primary metric is an **event-weighted AUPRC without point adjustment**, in which every attack carries the same weight.
+primary metric is an **event-weighted AUPRC without point adjustment**, in which every attack carries the same weight. -->
 
 ## Results
 
@@ -80,9 +86,10 @@ python preprocess.py swat --raw /path/to/swat_normal.csv /path/to/swat_attack.cs
 python preprocess.py wadi --raw /path/to/WADI_14days_new.csv /path/to/WADI_attackdataLABLE.csv
 ```
 
-This writes `data/<dataset>/{train,test,labels}.npy` and `meta.json`. Each channel is z-scored with the statistics
+This writes `data/<dataset>/{train,test,labels}.npy` and `meta.json`. 
+<!-- Each channel is z-scored with the statistics
 of the first 85 % of the normal series and then min-max scaled to the range of the normal series; on WaDI, sensor
-glitches are capped at the 0.1 / 99.9 % quantiles of the normal data widened by one quantile range.
+glitches are capped at the 0.1 / 99.9 % quantiles of the normal data widened by one quantile range. -->
 
 ## Usage
 
@@ -108,15 +115,15 @@ All three datasets and seeds:
 ```bash
 bash scripts/reproduce.sh
 ```
-
+<!-- 
 Training runs on a CPU. On an Apple M2 Pro one run takes between 2 and 13 hours, depending on the dataset. PyTorch 2.2's
-MPS backend gave wrong gradients for this model in our tests, so `--device cpu` is the default.
+MPS backend gave wrong gradients for this model in our tests, so `--device cpu` is the default. -->
 
-## Configuration
+<!-- ## Configuration
 
 `configs/<dataset>.yaml` holds all settings. The training schedule of the latent bottleneck (`kl_start_epoch` at
 60 % of the epochs, `free_bits`, `eta`), the scoring step, the feature decoder and the protocol are the same on every
-dataset. The window length, network size, learning rate, task-loss weights and strides are set per dataset.
+dataset. The window length, network size, learning rate, task-loss weights and strides are set per dataset. -->
 
 ## Repository structure
 

@@ -1,0 +1,141 @@
+\documentclass[border=6pt]{standalone}
+\usepackage{amsmath,amssymb,xcolor,graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds,shapes.geometric,decorations.pathreplacing}
+\begin{document}
+\definecolor{peach}{HTML}{FBE5D6}\definecolor{peachD}{HTML}{E0A27C}
+\definecolor{blueL}{HTML}{DCEEFB}\definecolor{blueD}{HTML}{7FB2DD}
+\definecolor{greenL}{HTML}{E3F2DA}\definecolor{greenD}{HTML}{8CC071}
+\definecolor{yellowL}{HTML}{FFF6B8}\definecolor{yellowD}{HTML}{D8C24A}
+\definecolor{filmL}{HTML}{FCE4F1}\definecolor{filmD}{HTML}{C2508F}
+\definecolor{redL}{HTML}{F9D9D6}\definecolor{redD}{HTML}{DC6B62}
+\definecolor{purpL}{HTML}{ECE4F8}\definecolor{purpD}{HTML}{9B82C9}
+\definecolor{lstmL}{HTML}{EEDCF7}\definecolor{lstmD}{HTML}{A877C9}
+\definecolor{tealL}{HTML}{DDF2EF}\definecolor{tealD}{HTML}{5FAFA3}
+\begin{tikzpicture}[
+  font=\rmfamily\footnotesize, >=Stealth, line width=0.6pt,
+  blk/.style={draw=peachD, fill=peach, rounded corners=3pt, minimum width=1.75cm, minimum height=0.62cm, align=center},
+  io/.style={draw=blueD, fill=blueL, rounded corners=3pt, minimum height=0.62cm, align=center, inner sep=3pt},
+  vae/.style={draw=greenD, fill=white, rounded corners=3pt, minimum height=0.8cm, align=center, inner sep=4pt},
+  film/.style={draw=filmD, fill=filmL, rounded corners=3pt, minimum width=0.95cm, minimum height=0.5cm, align=center, inner sep=2pt},
+  qdec/.style={draw=tealD, fill=tealL, rounded corners=3pt, minimum width=2.1cm, minimum height=0.62cm, align=center},
+  sum/.style={draw, circle, fill=white, inner sep=0pt, minimum size=0.42cm},
+  skip/.style={->, densely dotted, black},
+  zbus/.style={->, black},
+  bar/.style={draw, rotate=90, minimum width=1.35cm, minimum height=0.36cm, inner sep=0pt, rounded corners=1.5pt, font=\rmfamily\tiny},
+  lin/.style={bar, draw=peachD, fill=peach}, lstm/.style={bar, draw=lstmD, fill=lstmL}, mha/.style={bar, draw=blueD, fill=blueL},
+  frame/.style={draw=greenD, fill=white, rounded corners=4pt, minimum width=3.3cm, minimum height=1.75cm},
+  lab/.style={font=\rmfamily\scriptsize, text=black!75}
+]
+% ---------------- U-Net, noisy path ----------------
+\node[blk] (d1) at (3.0,6.0) {Down$_1$};
+\node[io, anchor=east] (xt) at ([xshift=-0.8cm]d1.west) {Noisy window\\$x_t \in \mathbb{R}^{C\times L}$, step $t$};
+\node[blk] (d2) at (4.4,4.75) {Down$_2$};
+\node[lab] at (5.25,4.1) {$\cdots$};
+\node[blk] (dD) at (6.1,3.45) {Down$_D$};
+\node[blk] (mid) at (7.6,2.15) {Mid block};
+
+\draw[->] (xt) -- (d1);
+\draw[->] (d1.south) |- (d2.west);
+\draw[->] (d2.south) |- (dD.west);
+\draw[->] (dD.south) |- (mid.west);
+
+% ---------------- up path with FiLM ----------------
+\node[sum] (plus) at (12.85,2.15) {$+$};
+\node[blk] (uD) at (12.85,3.45) {Up$_D$};
+\node[film] (fD) at (14.95,3.45) {FiLM};
+\node[blk] (u2) at (15.95,4.75) {Up$_2$};
+\node[film] (f2) at (18.05,4.75) {FiLM};
+\node[blk] (u1) at (19.05,6.0) {Up$_1$};
+\node[film] (f1) at (21.15,6.0) {FiLM};
+\node[io, anchor=west] (oeps) at (22.4,6.15) {$\hat{\epsilon}$};
+\node[io, anchor=west] (orec) at (22.4,5.05) {$\hat{x}_0$};
+
+\draw[->] (plus) -- (uD);
+\draw[->] (uD) -- (fD);
+\draw[->] (fD.east) -| (u2.south);
+\draw[->] (u2) -- (f2);
+\draw[->] (f2.east) -| (u1.south);
+\draw[->] (u1) -- (f1);
+\coordinate (br) at (21.95,6.0);
+\draw (f1.east) -- (br);
+\draw[->] (br) |- (oeps.west);
+\draw[->] (br) |- (orec.west);
+\node[lab] at (16.45,4.1) {$\cdots$};
+
+% skips
+\draw[skip] (d1.east) -- node[above, lab, fill=white, inner sep=1pt]{skip} (u1.west);
+\draw[skip] (d2.east) -- node[above, lab, fill=white, inner sep=1pt]{skip} (u2.west);
+\draw[skip] (dD.east) -- node[above, lab, fill=white, inner sep=1pt]{skip} (uD.west);
+\draw[->] (mid.east) -- node[above, lab]{gated skip $\sigma(g)\,\mathrm{Proj}(h_t)$} (plus.west);
+
+% ---------------- clean path and VAE ----------------
+\node[blk, minimum width=2.1cm] (enc0) at (3.0,0.35) {Down$_{1..D}$ + Mid\\ $t=0$};
+\node[io, anchor=east] (x0) at ([xshift=-0.8cm]enc0.west) {Clean window\\$x_0$};
+\draw[->] (x0) -- (enc0);
+\draw[<->, dashed, black] ([xshift=-0.6cm]enc0.north) -- node[left, lab, align=right]{shared\\weights} (2.4,5.69);
+% forward diffusion x_0 -> x_t
+\draw[->] (x0.north) -- node[left, lab, align=right, pos=0.5]{forward\\diffusion\\[2pt]$x_t=\sqrt{\bar\alpha_t}\,x_0$\\$+\sqrt{1-\bar\alpha_t}\,\epsilon$} (x0.north |- xt.south);
+
+\begin{scope}
+\node[draw=greenD, fill=greenL, rounded corners=6pt, minimum width=10.2cm, minimum height=2.75cm] (vbox) at (9.6,0.28) {};
+\node[lab, anchor=north west, text=greenD!80!black, inner sep=4pt] at (vbox.north west) {VAE bottleneck};
+\end{scope}
+\node[frame] (venc) at (6.3,0.3) {};
+\node[lab, anchor=north] at (venc.south) {\textit{Encoder}};
+\foreach \n/\s/\l [count=\i from 0] in {e1/lin/Linear, e2/lstm/BiLSTM, e3/lin/Linear, e4/mha/MHA, e5/lin/Linear}
+  \node[\s] (\n) at (4.94+0.68*\i,0.3) {\l};
+\foreach \a/\b in {e1/e2, e2/e3, e3/e4, e4/e5} \draw[->] (\a.south) -- (\b.north);
+
+\node[frame] (vdec) at (12.85,0.3) {};
+\node[lab, anchor=north] at (vdec.south) {\textit{Decoder}};
+\foreach \n/\s/\l [count=\i from 0] in {g1/lin/Linear, g2/lstm/BiLSTM, g3/lin/Linear, g4/mha/MHA, g5/lin/Linear}
+  \node[\s] (\n) at (11.49+0.68*\i,0.3) {\l};
+\foreach \a/\b in {g1/g2, g2/g3, g3/g4, g4/g5} \draw[->] (\a.south) -- (\b.north);
+\node[vae, fill=yellowL, draw=yellowD, anchor=west] (mu) at ([xshift=0.4cm]venc.east) {$\mu,\ \sigma^2$};
+\node[vae, fill=yellowL, draw=yellowD, anchor=east] (z) at ([xshift=-0.4cm]vdec.west) {$z$};
+\draw[->] (enc0) -- (venc);
+\draw[->] (venc) -- (mu);
+\draw[->] (mu) -- node[above=3pt, lab]{\tiny sample} (z);
+\draw[->] (z) -- (vdec);
+\draw[->] (vdec.north) -- (plus.south);
+
+% prior / KL
+\node[lab, font=\rmfamily\small, text=black, align=center] (kl) at (6.4,-2.45) {$\mathrm{KL}\big(q_\phi(z\mid x_0)\,\Vert\,p(z)\big)$, $p(z)=\mathcal{N}(\mu_p,\operatorname{diag}\sigma_p^2)$\\
+  {\scriptsize $\mu_p,\sigma_p^2$ set to the aggregate-posterior moments at $E_s$}};
+\draw[->] (mu.south) |- ++(0,-1.15) -| (kl.north);
+
+% ---------------- skip-free feature decoder on the frozen clean path ----------------
+\node[qdec] (qd) at (3.0,-1.25) {Skip-free\\feature decoder};
+\draw[->] (enc0.south) -- node[right, lab]{frozen} (qd.north);
+\node[io, anchor=east] (sq) at ([xshift=-0.5cm]qd.west) {$d_j = 1-\cos\big(\hat h^{(j)}_0, h^{(j)}_0\big)$\\$j \in \{1..D\}$};
+\draw[->] (qd.west) -- (sq.east);
+
+% z bus to FiLM layers
+\coordinate (zb) at (z.south |- 0,-1.3);
+\draw (z.south) -- (zb) -- (21.15,-1.3);
+\draw[zbus] (14.95,-1.3) -- (fD.south);
+\draw[zbus] (18.05,-1.3) -- (f2.south);
+\draw[zbus] (21.15,-1.3) -- (f1.south);
+\node[lab, font=\rmfamily\small, text=black, anchor=north] at (18.05,-1.5) {$z \rightarrow (\gamma,b)$:\ \ $h \leftarrow h\odot(1+\gamma)+b$};
+
+% ---------------- training and inference boxes (span the full width) ----------------
+\path let \p1=(current bounding box.south west), \p2=(current bounding box.north east),
+          \n1={(\x2-\x1-0.8cm)/2} in
+  node[draw=redD, fill=redL, rounded corners=4pt, align=left, inner sep=6pt, anchor=south west, text width=\n1-12pt] (train) at (\x1,7.15) {%
+    \textbf{Staged Training}\\[2pt]
+    $\mathcal{L} = \beta_{\epsilon}\lVert\hat{\epsilon}-\epsilon\rVert^2 + \beta_{rec}\lVert\hat{x}_0-x_0\rVert^2 + \beta_{KL}\,\mathcal{L}_{KL}$\\[2pt]
+    {\scriptsize Stage 1: ($e<E_s$): $\beta_{KL}=0$}\\[2pt]
+    {\scriptsize Stage 2: ($e\ge E_s$): $\beta_{KL}=\eta\,\mathcal{L}_{task}/\mathcal{L}_{KL}$, fixed at $E_s$ ($\eta=0.1$); free bits $\lambda$}\\[2pt]
+    {\scriptsize Stage 3: U-Net and VAE frozen; feature decoder trained with $\mathcal{L}_Q=\sum_j d_j$}\\[2pt]
+    {\scriptsize Calibration: $\tau=\mathrm{Percentile}_{99}(S^*)$, $S^*$ = fused scores of normal validation windows}}
+  node[draw=purpD, fill=purpL, rounded corners=4pt, align=left, inner sep=6pt, anchor=south east, text width=\n1-12pt] (inf) at (\x2,7.15) {%
+    \textbf{Inference} {\scriptsize (one pass at $t_s=T/2$, $z=\mu$)}\\[2pt]
+    $e_c = \tfrac{1}{L}\textstyle\sum_{\ell}(\hat{x}_{0,c\ell}-x_{0,c\ell})^2,\quad s_P = \tfrac{1}{C}\textstyle\sum_{c}(e_c-m_c)/\sigma_c$\\[2pt]
+    $r = \tfrac{1}{L}\textstyle\sum_{\ell}(\hat{x}_{0,\cdot\ell}-x_{0,\cdot\ell}),\quad s_{BG} = (r-m_r)^{\top}\hat{\Sigma}_{LW}^{-1}(r-m_r)$\\[2pt]
+    $s_Q = \tfrac{1}{D}\textstyle\sum_{j}(d_j-m_j)/\sigma_j$\\[2pt]
+        $S = a\,\tilde{s}_P + b\,\tilde{s}_Q + c\,\tilde{s}_{BG}$;\ \ anomaly if $S>\tau=\mathrm{Percentile}_{99}(S_{val})$\\[2pt]
+    {\scriptsize $m,\sigma,\hat{\Sigma}_{LW},\tilde{s},S_{val}$: normal validation windows;\ \ $(a,b,c)$: 2-fold CV on the tuning part}};
+\end{tikzpicture}
+
+\end{document}
